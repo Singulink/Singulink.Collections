@@ -20,12 +20,8 @@ BenchmarkRunner.Run<Benchs>(args: args);
         (e.g., AddRemoveNodeAtStart with N=1) with Job.ShortRun instead of Job.Default:
 
 #pragma warning disable SA1134
-#if NET10_0
+#if NET
         _ = ((Func<object>)([MethodImpl(MethodImplOptions.NoInlining)] () => new long[1000]))();
-#elif NET9_0
-        _ = ((Func<object>)([MethodImpl(MethodImplOptions.NoInlining)] () => new long[2000]))();
-#elif NET8_0
-        _ = ((Func<object>)([MethodImpl(MethodImplOptions.NoInlining)] () => new long[3000]))();
 #elif NETSTANDARD2_1_OR_GREATER
         _ = ((Func<object>)([MethodImpl(MethodImplOptions.NoInlining)] () => new long[4000]))();
 #elif NETSTANDARD
@@ -53,16 +49,6 @@ public class MyConfig : ManualConfig
             .WithMsBuildArguments("/p:DryRun=true")
 #endif
             .AsBaseline());
-
-#if !DRY
-        AddJob(baseJob
-            .WithRuntime(CoreRuntime.Core90)
-            .WithId(".NET 9.0"));
-
-        AddJob(baseJob
-            .WithRuntime(CoreRuntime.Core80)
-            .WithId(".NET 8.0"));
-#endif
 
         AddJob(baseJob
             .WithRuntime(CoreRuntime.Core10_0)
@@ -95,7 +81,7 @@ public class MyConfig : ManualConfig
         }
 #endif
 
-        WithOrderer(new JobOrderer(".NET 10.0", ".NET 9.0", ".NET 8.0", ".NET 10.0 (.NET Standard 2.1)", ".NET 10.0 (.NET Standard 2.0)", ".NET Framework 4.8"));
+        WithOrderer(new JobOrderer(".NET 10.0", ".NET 10.0 (.NET Standard 2.1)", ".NET 10.0 (.NET Standard 2.0)", ".NET Framework 4.8"));
 
         HideColumns(Column.Runtime);
         HideColumns(Column.Arguments);

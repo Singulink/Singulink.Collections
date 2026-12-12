@@ -230,7 +230,7 @@ public class DisposeTests
         Should.Throw<ObjectDisposedException>(() => dictionary.Values.ToList());
     }
 
-#if NET9_0_OR_GREATER
+#if NET && !TESTING_NETSTANDARD21
     [TestMethod]
     public void GetAlternateLookupThrowsAfterDispose()
     {

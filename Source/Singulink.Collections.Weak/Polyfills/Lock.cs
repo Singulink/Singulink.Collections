@@ -1,4 +1,4 @@
-#if NET9_0_OR_GREATER
+#if NET
 
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(System.Threading.Lock))]
 

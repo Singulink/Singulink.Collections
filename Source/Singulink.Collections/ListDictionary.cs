@@ -93,6 +93,11 @@ public partial class ListDictionary<TKey, TValue> :
     public ValueCollection Values => _values ??= new ValueCollection(this);
 
     /// <summary>
+    /// Adds the specified value to the end of the value list associated with the specified key, which is added to the dictionary if it is not in it.
+    /// </summary>
+    public void Add(TKey key, TValue value) => this[key].Add(value);
+
+    /// <summary>
     /// Clears all keys and values from the dictionary and associated value lists.
     /// </summary>
     public void Clear()
@@ -190,6 +195,13 @@ public partial class ListDictionary<TKey, TValue> :
 
         return 0;
     }
+
+    /// <summary>
+    /// Removes the first occurrence of the specified value from the value list associated with the specified key, and removes the key from the dictionary
+    /// if that was its last value.
+    /// </summary>
+    /// <returns><see langword="true"/> if the value was found in the value list of the key and removed, otherwise <see langword="false"/>.</returns>
+    public bool Remove(TKey key, TValue value) => _lookup.TryGetValue(key, out var valueList) && valueList.Remove(value);
 
     /// <inheritdoc cref="IReadOnlyCollectionDictionary{TKey, TValue, TValueCollection}.TryGetValues(TKey, out TValueCollection)"/>
     public bool TryGetValues(TKey key, [MaybeNullWhen(false)] out ValueList valueList) => _lookup.TryGetValue(key, out valueList);

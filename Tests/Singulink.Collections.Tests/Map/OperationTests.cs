@@ -395,7 +395,7 @@ public class OperationTests
 
 #endif
 
-#if NET9_0_OR_GREATER
+#if NET && !TESTING_NETSTANDARD21
 
     [TestMethod]
     public void Capacity()

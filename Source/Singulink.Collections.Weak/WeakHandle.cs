@@ -13,7 +13,7 @@ internal struct WeakHandle(nint handle)
 {
     public nint Handle = handle; // Actual handle value to support interlocked operations.
 
-#if NET10_0_OR_GREATER
+#if NET
     private readonly WeakGCHandle<object?> AsGCHandle() => WeakGCHandle<object?>.FromIntPtr(Handle);
 #else
     private readonly GCHandle AsGCHandle()
@@ -30,7 +30,7 @@ internal struct WeakHandle(nint handle)
     private readonly void DisposeReal()
     {
         var handle = AsGCHandle();
-#if NET10_0_OR_GREATER
+#if NET
         handle.Dispose();
 #else
         handle.Free();
@@ -39,7 +39,7 @@ internal struct WeakHandle(nint handle)
 
     public readonly void SetTarget(object? target)
     {
-#if NET10_0_OR_GREATER
+#if NET
         AsGCHandle().SetTarget(target);
 #else
         var handle = AsGCHandle();
@@ -57,7 +57,7 @@ internal struct WeakHandle(nint handle)
 
         object? result;
 
-#if NET10_0_OR_GREATER
+#if NET
         if (!handle.TryGetTarget(out result))
             result = null;
 #else
@@ -117,7 +117,7 @@ internal struct WeakHandle(nint handle)
             }
 
             // Otherwise, just make a new one:
-#if NET10_0_OR_GREATER
+#if NET
             handleValue = WeakGCHandle<object?>.ToIntPtr(new WeakGCHandle<object?>(target));
 #else
             handleValue = GCHandle.ToIntPtr(GCHandle.Alloc(target, GCHandleType.Weak));

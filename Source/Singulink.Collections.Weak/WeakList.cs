@@ -598,7 +598,7 @@ public sealed partial class WeakList<T> : IEnumerable<T>, IDisposable where T : 
     /// </remarks>
     /// <exception cref="ObjectDisposedException">The list has been disposed.</exception>
     public void UnsafePerformLockedOperation<TState>(TState state, Action<WeakList<T>, TState> operation)
-#if NET9_0_OR_GREATER
+#if NET
         where TState : allows ref struct
 #endif
     {
@@ -623,7 +623,7 @@ public sealed partial class WeakList<T> : IEnumerable<T>, IDisposable where T : 
     /// call is no longer protected by it.</para>
     /// </remarks>
     public bool UnsafeTryPerformLockedOperation<TState>(TState state, Action<WeakList<T>, TState> operation)
-#if NET9_0_OR_GREATER
+#if NET
         where TState : allows ref struct
 #endif
     {

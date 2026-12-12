@@ -1,9 +1,9 @@
-#if !NET7_0_OR_GREATER
+#if !NET
 using Microsoft.CodeAnalysis;
 
 namespace Singulink.Collections;
 
-// Before .NET 7, nint does not expose the static members of IntPtr, so supply the ones this code uses.
+// On .NET Standard, nint does not expose the static members of IntPtr, so supply the ones this code uses.
 [Embedded]
 internal static class NativeIntegerPolyfills
 {

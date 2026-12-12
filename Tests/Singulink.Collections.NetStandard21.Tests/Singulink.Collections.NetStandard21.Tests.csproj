@@ -1,7 +1,7 @@
-<Project Sdk="MSTest.Sdk/4.5.1">
+<Project Sdk="MSTest.Sdk/4.5.3">
   <PropertyGroup>
     <!-- Runs the main test suite against the .NET Standard 2.1 build of the library, which no supported test runtime would otherwise pick. -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Singulink.Collections.Tests</RootNamespace>
     <LangVersion>14</LangVersion>
     <DefineConstants>$(DefineConstants);TESTING_NETSTANDARD21</DefineConstants>

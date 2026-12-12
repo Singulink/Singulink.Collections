@@ -1,7 +1,7 @@
-<Project Sdk="MSTest.Sdk/4.5.1">
+<Project Sdk="MSTest.Sdk/4.5.3">
   <PropertyGroup>
-    <!-- .NET Framework tests the .NET Standard 2.0 build, .NET 8+ test the .NET 8+ builds. The .NET Standard 2.1 build is tested by the NetStandard21 test project. -->
-    <TargetFrameworks>net48;net8.0;net9.0;net10.0</TargetFrameworks>
+    <!-- .NET Framework tests the .NET Standard 2.0 build, .NET 10 tests the .NET 10 build. The .NET Standard 2.1 build is tested by the NetStandard21 test project. -->
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
   </PropertyGroup>
 

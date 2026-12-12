@@ -1,4 +1,4 @@
-#if NET9_0_OR_GREATER
+#if NET && !TESTING_NETSTANDARD21
 
 namespace Singulink.Collections.Tests.HashSetDictionary;
 

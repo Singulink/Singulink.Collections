@@ -25,9 +25,23 @@ internal sealed partial class SnapshotLookup<TKey, TValue> : ILookup<TKey, TValu
         }
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SnapshotLookup{TKey, TValue}"/> class with no groupings and room for the specified number of them, which
+    /// are then given with <see cref="Add(TKey, TValue[])"/> before the lookup is handed out.
+    /// </summary>
+    public SnapshotLookup(int capacity, IEqualityComparer<TKey>? keyComparer)
+    {
+        _groupings = new Dictionary<TKey, Grouping>(capacity, keyComparer);
+    }
+
     public int Count => _groupings.Count;
 
     public IEnumerable<TValue> this[TKey key] => _groupings.TryGetValue(key, out var g) ? g : Enumerable.Empty<TValue>();
+
+    /// <summary>
+    /// Adds a grouping with the specified key and values, which the lookup keeps without copying them.
+    /// </summary>
+    public void Add(TKey key, TValue[] values) => _groupings.Add(key, new Grouping(key, values));
 
     public bool Contains(TKey key) => _groupings.ContainsKey(key);
 

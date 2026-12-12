@@ -40,9 +40,13 @@ internal sealed partial class CollectionDictionaryAdapter<TKey, TValue, TFromCol
 
     public int GetValueCount(TKey key) => _dictionary.GetValueCount(key);
 
+    public void Add(TKey key, TValue value) => _dictionary.Add(key, value);
+
     public void Clear() => _dictionary.Clear();
 
     public bool Clear(TKey key) => _dictionary.Clear(key);
+
+    public bool Remove(TKey key, TValue value) => _dictionary.Remove(key, value);
 
     public bool TryGetValues(TKey key, [MaybeNullWhen(false)] out IKeyedCollection<TKey, TValue> valueCollection)
     {

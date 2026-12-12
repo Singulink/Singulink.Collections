@@ -71,7 +71,7 @@ public partial class Map<TLeft, TRight> : IMap<TLeft, TRight>, IDictionary<TLeft
         }
     }
 
-#if NET9_0_OR_GREATER
+#if NET
     /// <summary>
     /// Gets the number of associations that the map can hold without resizing its internal data structures.
     /// </summary>

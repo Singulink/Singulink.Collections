@@ -100,6 +100,12 @@ public partial class HashSetDictionary<TKey, TValue> :
     public ValueCollection Values => _values ??= new ValueCollection(this);
 
     /// <summary>
+    /// Adds the specified value to the value set associated with the specified key, which is added to the dictionary if it is not in it.
+    /// </summary>
+    /// <returns><see langword="true"/> if the value was added, or <see langword="false"/> if the value set of the key already contains it.</returns>
+    public bool Add(TKey key, TValue value) => this[key].Add(value);
+
+    /// <summary>
     /// Clears all keys and values from the dictionary and associated value sets.
     /// </summary>
     public void Clear()
@@ -177,6 +183,13 @@ public partial class HashSetDictionary<TKey, TValue> :
 
     /// <inheritdoc cref="IReadOnlyCollectionDictionaryBase{TKey, TValue}.GetValueCount(TKey)"/>
     public int GetValueCount(TKey key) => _lookup.TryGetValue(key, out var valueSet) ? valueSet.Count : 0;
+
+    /// <summary>
+    /// Removes the specified value from the value set associated with the specified key, and removes the key from the dictionary if that was its last
+    /// value.
+    /// </summary>
+    /// <returns><see langword="true"/> if the value was found in the value set of the key and removed, otherwise <see langword="false"/>.</returns>
+    public bool Remove(TKey key, TValue value) => _lookup.TryGetValue(key, out var valueSet) && valueSet.Remove(value);
 
     /// <inheritdoc cref="IReadOnlyCollectionDictionary{TKey, TValue, TValueCollection}.TryGetValues(TKey, out TValueCollection)"/>
     public bool TryGetValues(TKey key, [MaybeNullWhen(false)] out ValueSet valueSet) => _lookup.TryGetValue(key, out valueSet);
@@ -271,6 +284,9 @@ public partial class HashSetDictionary<TKey, TValue> :
 
     /// <inheritdoc cref="this[TKey]"/>
     IReadOnlyKeyedSet<TKey, TValue> IReadOnlyCollectionDictionary<TKey, TValue, IReadOnlyKeyedSet<TKey, TValue>>.this[TKey key] => this[key];
+
+    /// <inheritdoc cref="Add(TKey, TValue)"/>
+    void ICollectionDictionary<TKey, TValue, IKeyedSet<TKey, TValue>>.Add(TKey key, TValue value) => Add(key, value);
 
     /// <inheritdoc cref="Keys"/>
     IReadOnlyCollection<TKey> IReadOnlyCollectionDictionaryBase<TKey, TValue>.Keys => Keys;

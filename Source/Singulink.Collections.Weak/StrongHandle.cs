@@ -13,7 +13,7 @@ internal struct StrongHandle(nint handle)
 {
     public nint Handle = handle; // Actual handle value to support interlocked operations.
 
-#if NET10_0_OR_GREATER
+#if NET
     private readonly GCHandle<object?> AsGCHandle() => GCHandle<object?>.FromIntPtr(Handle);
 #else
     private readonly GCHandle AsGCHandle()
@@ -30,7 +30,7 @@ internal struct StrongHandle(nint handle)
     private readonly void DisposeReal()
     {
         var handle = AsGCHandle();
-#if NET10_0_OR_GREATER
+#if NET
         handle.Dispose();
 #else
         handle.Free();
@@ -114,7 +114,7 @@ internal struct StrongHandle(nint handle)
             }
 
             // Otherwise, just make a new one:
-#if NET10_0_OR_GREATER
+#if NET
             handleValue = GCHandle<object?>.ToIntPtr(new GCHandle<object?>(target));
 #else
             handleValue = GCHandle.ToIntPtr(GCHandle.Alloc(target, GCHandleType.Normal));

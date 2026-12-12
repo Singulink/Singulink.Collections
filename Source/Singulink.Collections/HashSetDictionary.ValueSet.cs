@@ -94,8 +94,14 @@ public partial class HashSetDictionary<TKey, TValue>
             var set = GetSet();
             int beforeCount = set.Count;
 
-            set.ExceptWith(other);
-            FinishRemoving(set, beforeCount - set.Count);
+            try
+            {
+                set.ExceptWith(other);
+            }
+            finally
+            {
+                FinishRemoving(set, beforeCount - set.Count);
+            }
         }
 
         /// <summary>
@@ -106,8 +112,14 @@ public partial class HashSetDictionary<TKey, TValue>
             var set = GetSet();
             int beforeCount = set.Count;
 
-            set.IntersectWith(other);
-            FinishRemoving(set, beforeCount - set.Count);
+            try
+            {
+                set.IntersectWith(other);
+            }
+            finally
+            {
+                FinishRemoving(set, beforeCount - set.Count);
+            }
         }
 
         /// <summary>
@@ -133,36 +145,44 @@ public partial class HashSetDictionary<TKey, TValue>
         {
             // The collection may be derived from this set (i.e. a LINQ query over it or a read-only view of it), so it is materialized before the set is
             // cleared unless it is a type that cannot observe the set. This also means a collection that throws during enumeration leaves the set untouched.
+            // Only the exact list and set types are trusted, since a derived type can re-implement the collection interfaces.
 
-            if (collection is not (TValue[] or List<TValue> or HashSet<TValue>))
+            if (collection is not TValue[] && collection.GetType() != typeof(List<TValue>) && collection.GetType() != typeof(HashSet<TValue>))
                 collection = collection.ToArray();
 
             var set = GetSet();
             int beforeCount = set.Count;
 
-            set.Clear();
-            set.UnionWith(collection);
+            // The value comparer can still throw part way through, so the dictionary is updated with whatever the set ends up holding.
 
-            if (beforeCount == 0)
+            try
             {
-                if (set.Count > 0)
+                set.Clear();
+                set.UnionWith(collection);
+            }
+            finally
+            {
+                if (beforeCount == 0)
                 {
-                    _dictionary._lookup.Add(_key, this);
-                    _dictionary._valueCount += set.Count;
+                    if (set.Count > 0)
+                    {
+                        _dictionary._lookup.Add(_key, this);
+                        _dictionary._valueCount += set.Count;
+                    }
                 }
-            }
-            else if (set.Count == 0)
-            {
-                _dictionary._lookup.Remove(_key);
-                _dictionary._valueCount -= beforeCount;
-            }
-            else
-            {
-                _dictionary._valueCount += set.Count - beforeCount;
-            }
+                else if (set.Count == 0)
+                {
+                    _dictionary._lookup.Remove(_key);
+                    _dictionary._valueCount -= beforeCount;
+                }
+                else
+                {
+                    _dictionary._valueCount += set.Count - beforeCount;
+                }
 
-            _dictionary._version++;
-            _dictionary.DebugValueCount();
+                _dictionary._version++;
+                _dictionary.DebugValueCount();
+            }
         }
 
         /// <summary>
@@ -173,18 +193,24 @@ public partial class HashSetDictionary<TKey, TValue>
             var set = GetSet();
             int beforeCount = set.Count;
 
-            set.SymmetricExceptWith(other);
-            int delta = set.Count - beforeCount;
+            try
+            {
+                set.SymmetricExceptWith(other);
+            }
+            finally
+            {
+                int delta = set.Count - beforeCount;
 
-            // A symmetric difference can both add and remove items, so attach or detach the set based on the net change. If the count is unchanged the
-            // contents may still have changed, so the version is bumped to invalidate enumerators.
+                // A symmetric difference can both add and remove items, so attach or detach the set based on the net change. If the count is unchanged the
+                // contents may still have changed, so the version is bumped to invalidate enumerators.
 
-            if (delta > 0)
-                FinishAdding(set, delta);
-            else if (delta < 0)
-                FinishRemoving(set, -delta);
-            else if (set.Count > 0)
-                _dictionary._version++;
+                if (delta > 0)
+                    FinishAdding(set, delta);
+                else if (delta < 0)
+                    FinishRemoving(set, -delta);
+                else if (set.Count > 0)
+                    _dictionary._version++;
+            }
         }
 
         /// <summary>
@@ -200,8 +226,14 @@ public partial class HashSetDictionary<TKey, TValue>
             var set = GetSet();
             int beforeCount = set.Count;
 
-            set.UnionWith(other);
-            FinishAdding(set, set.Count - beforeCount);
+            try
+            {
+                set.UnionWith(other);
+            }
+            finally
+            {
+                FinishAdding(set, set.Count - beforeCount);
+            }
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

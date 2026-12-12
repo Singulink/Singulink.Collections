@@ -43,6 +43,15 @@ public interface ICollectionDictionary<TKey, TValue, TValueCollection>
     new TValueCollection this[TKey key] { get; }
 
     /// <summary>
+    /// Adds the specified value to the value collection associated with the specified key, which is added to the dictionary if it is not in it.
+    /// </summary>
+    /// <remarks>
+    /// The value is added as the <see cref="ICollection{T}.Add(T)"/> method of the value collection that the indexer gives for the key adds it, without
+    /// the value collection having to be obtained first.
+    /// </remarks>
+    void Add(TKey key, TValue value);
+
+    /// <summary>
     /// Removes all keys and values from the dictionary and associated value collections.
     /// </summary>
     void Clear();
@@ -52,4 +61,15 @@ public interface ICollectionDictionary<TKey, TValue, TValueCollection>
     /// </summary>
     /// <returns><see langword="true"/> if the key was found and removed, otherwise <see langword="false"/>.</returns>
     bool Clear(TKey key);
+
+    /// <summary>
+    /// Removes the specified value from the value collection associated with the specified key, and removes the key from the dictionary if that was its
+    /// last value.
+    /// </summary>
+    /// <returns><see langword="true"/> if the value was found in the value collection of the key and removed, otherwise <see langword="false"/>.</returns>
+    /// <remarks>
+    /// The value is removed as the <see cref="ICollection{T}.Remove(T)"/> method of the value collection of the key removes it, without the value
+    /// collection having to be obtained first. If the dictionary does not contain the key then no changes are made to it.
+    /// </remarks>
+    bool Remove(TKey key, TValue value);
 }

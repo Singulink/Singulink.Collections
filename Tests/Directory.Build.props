@@ -13,4 +13,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="All" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
+    <!-- The code coverage extension of MSTest.Sdk brings in a version with a known vulnerability on .NET Framework. -->
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
 </Project>

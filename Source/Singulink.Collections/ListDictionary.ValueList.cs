@@ -225,36 +225,42 @@ public partial class ListDictionary<TKey, TValue>
         {
             // The collection may be derived from this list (i.e. a LINQ query over it or a read-only view of it), so it is materialized before the list is
             // cleared unless it is a type that cannot observe the list. This also means a collection that throws during enumeration leaves the list untouched.
+            // Only the exact list and set types are trusted, since a derived type can re-implement the collection interfaces.
 
-            if (collection is not (TValue[] or List<TValue> or HashSet<TValue>))
+            if (collection is not TValue[] && collection.GetType() != typeof(List<TValue>) && collection.GetType() != typeof(HashSet<TValue>))
                 collection = collection.ToArray();
 
             var list = GetList();
             int beforeCount = list.Count;
 
-            list.Clear();
-            list.AddRange(collection);
-
-            if (beforeCount == 0)
+            try
             {
-                if (list.Count > 0)
+                list.Clear();
+                list.AddRange(collection);
+            }
+            finally
+            {
+                if (beforeCount == 0)
                 {
-                    _dictionary._lookup.Add(_key, this);
-                    _dictionary._valueCount += list.Count;
+                    if (list.Count > 0)
+                    {
+                        _dictionary._lookup.Add(_key, this);
+                        _dictionary._valueCount += list.Count;
+                    }
                 }
-            }
-            else if (list.Count == 0)
-            {
-                _dictionary._lookup.Remove(_key);
-                _dictionary._valueCount -= beforeCount;
-            }
-            else
-            {
-                _dictionary._valueCount += list.Count - beforeCount;
-            }
+                else if (list.Count == 0)
+                {
+                    _dictionary._lookup.Remove(_key);
+                    _dictionary._valueCount -= beforeCount;
+                }
+                else
+                {
+                    _dictionary._valueCount += list.Count - beforeCount;
+                }
 
-            _dictionary._version++;
-            _dictionary.DebugValueCount();
+                _dictionary._version++;
+                _dictionary.DebugValueCount();
+            }
         }
 
         /// <summary>
