@@ -1,5 +1,3 @@
-<div class="article">
-
 # Singulink.Collections
 
 Generally useful collections that are missing from .NET, plus a companion package of weak reference collections. They are highly optimized for performance, well documented and follow the same design principles as built-in .NET collections so they should feel instantly familiar.
@@ -52,5 +50,3 @@ Here are some additional links to get you started:
 - [API Documentation](api/Singulink.Collections.yml) - Browse the fully documented API here.
 - [Chat on Discord](https://discord.gg/EkQhJFsBu6) - Have questions or want to discuss the library? This is the place for all Singulink project discussions.
 - [Github Repo](https://github.com/Singulink/Singulink.Collections) - File issues, contribute pull requests or check out the code for yourself!
-
-</div>
