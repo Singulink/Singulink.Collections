@@ -849,7 +849,9 @@ partial class GroupedSet<TKey, TItem>
     internal void CheckInvariants()
     {
         Check(_groupEntryCount <= _groupEntries.Length && _itemEntryCount <= _itemEntries.Length, "entry counts exceed capacities");
-        Check(_groupBuckets.Length == 1 << (32 - _groupShift) && _itemBuckets.Length == 1 << (32 - _itemShift), "shifts do not match bucket counts");
+        Check(
+            _groupShift == HashHelpers.GetShift(_groupBuckets.Length) && _itemShift == HashHelpers.GetShift(_itemBuckets.Length),
+            "shifts do not match bucket counts");
         Check(_groupBuckets.Length >= _groupEntries.Length || _groupBuckets.Length == 1 << 30, "too few group buckets");
         Check(_itemBuckets.Length >= _itemEntries.Length || _itemBuckets.Length == 1 << 30, "too few item buckets");
         Check((_groupCount == 0) == (_itemCount == 0), "groups without items or items without groups");

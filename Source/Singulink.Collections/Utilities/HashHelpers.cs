@@ -18,9 +18,9 @@ internal static class HashHelpers
     public const int DefaultCapacity = 4;
 
     /// <summary>
-    /// The shift that goes with <see cref="EmptyBuckets"/>.
+    /// The shift that goes with <see cref="EmptyBuckets"/>: 64 minus the base-2 logarithm of its two buckets.
     /// </summary>
-    public const int EmptyShift = 31;
+    public const int EmptyShift = 63;
 
     private const int MinBucketCount = 4;
     private const int MaxBucketCount = 1 << 30;
@@ -35,12 +35,12 @@ internal static class HashHelpers
     /// Gets the bucket of a hash code in a table with the specified shift.
     /// </summary>
     /// <remarks>
-    /// The hash code is multiplied by 2^32 divided by the golden ratio and the highest bits of the product are taken (Fibonacci hashing). Every bit of the
-    /// hash code affects the bucket, so hash codes that differ only in their high bits or that are all multiples of a power of two still spread out over the
-    /// buckets, which a plain bit mask of a power-of-two bucket count would not do.
+    /// The hash code is zero-extended to 64 bits, multiplied by 2^64 divided by the golden ratio, and the highest bits of the 64-bit product are taken
+    /// (Fibonacci hashing). Every bit of the hash code affects the bucket, so hash codes that differ only in their high bits or that are all multiples of a
+    /// power of two still spread out over the buckets, which a plain bit mask of a power-of-two bucket count would not do.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int GetBucket(int hashCode, int shift) => (int)(((uint)hashCode * 2654435769u) >> shift);
+    public static int GetBucket(int hashCode, int shift) => (int)(((ulong)(uint)hashCode * 0x9E3779B97F4A7C15UL) >> shift);
 
     /// <summary>
     /// Creates a bucket array with the specified number of buckets, all empty.
@@ -75,11 +75,12 @@ internal static class HashHelpers
     }
 
     /// <summary>
-    /// Gets the shift that <see cref="GetBucket(int, int)"/> needs for the specified bucket count, which must be a power of two.
+    /// Gets the shift that <see cref="GetBucket(int, int)"/> needs for the specified bucket count, which must be a power of two: 64 minus the base-2
+    /// logarithm of the bucket count.
     /// </summary>
     public static int GetShift(int bucketCount)
     {
-        int shift = 32;
+        int shift = 64;
 
         while (bucketCount > 1)
         {
