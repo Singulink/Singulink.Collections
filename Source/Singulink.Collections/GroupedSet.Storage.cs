@@ -32,7 +32,7 @@ partial class GroupedSet<TKey, TItem>
     private int[] _groupBuckets;
     private GroupEntry[] _groupEntries;
     private int _groupShift;
-    private int _groupEntryCount; // The entries before this index are in use or on the free list, the ones from it on have never been used.
+    private int _groupEntryCount; // The entries before this index are in use or on the free list, the ones from it on are not in use.
     private int _groupFreeList;   // Index of the first free entry, or -1.
     private int _groupCount;
 
