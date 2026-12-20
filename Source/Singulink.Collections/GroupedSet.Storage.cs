@@ -16,6 +16,11 @@ partial class GroupedSet<TKey, TItem>
     // Every reference to an entry that is stored in a bucket or in an entry is the index of the entry itself, with -1 where there is none, so that following
     // one takes no arithmetic. Since zero is the index of an entry, a zeroed bucket array would put entry 0 in every bucket, so bucket arrays are filled with
     // -1 when they are created and when they are cleared. Entry arrays are not, since entries past the entry counts are never read before they are written.
+    //
+    // Taking an item entry out of its bucket's chain means changing the index that refers to it, which is in the bucket or in the entry before it in the
+    // chain. The removals that look an item up, Remove(key, item), RemoveItem and those of the alternate lookups, find it with a lookup that also gives the
+    // entry before it, and change that index without walking the chain again. Removing a group and intersecting a group with a collection reach their items
+    // through the group's list, so they walk the chain from its head.
 
     private readonly IEqualityComparer<TKey>? _keyComparer;
     private readonly IEqualityComparer<TItem>? _itemComparer;
@@ -213,6 +218,76 @@ partial class GroupedSet<TKey, TItem>
                 Throw.ConcurrentOperationsNotSupported();
         }
 
+        return -1;
+    }
+
+    /// <summary>
+    /// Gets the index of the entry of an item, or -1 if the item is not in the set, and the index of the entry before it in its bucket's chain, or -1 if it
+    /// is the first of the chain, for a removal that does not walk the chain again.
+    /// </summary>
+    /// <remarks>
+    /// The previous index is good for as long as the version is the one that was read before the lookup, since everything that changes a bucket chain changes
+    /// the version.
+    /// </remarks>
+    private int FindItemForRemoval(TItem item, out int previousIndex)
+    {
+        var entries = _itemEntries;
+        var comparer = _itemComparer;
+        uint collisions = 0;
+
+#if NET
+        if (typeof(TItem).IsValueType && comparer is null)
+        {
+            int h = item.GetHashCode();
+            int p = -1;
+            int i = _itemBuckets[HashHelpers.GetBucket(h, _itemShift)];
+
+            while ((uint)i < (uint)entries.Length)
+            {
+                ref var entry = ref entries[i];
+
+                if (entry.HashCode == h && EqualityComparer<TItem>.Default.Equals(entry.Item, item))
+                {
+                    previousIndex = p;
+                    return i;
+                }
+
+                p = i;
+                i = entry.NextInBucket;
+
+                if (++collisions > (uint)entries.Length)
+                    Throw.ConcurrentOperationsNotSupported();
+            }
+
+            previousIndex = -1;
+            return -1;
+        }
+#endif
+
+        Debug.Assert(comparer is not null, "A comparer is only left out for value types.");
+
+        int hash = comparer!.GetHashCode(item);
+        int previous = -1;
+        int index = _itemBuckets[HashHelpers.GetBucket(hash, _itemShift)];
+
+        while ((uint)index < (uint)entries.Length)
+        {
+            ref var entry = ref entries[index];
+
+            if (entry.HashCode == hash && comparer.Equals(entry.Item, item))
+            {
+                previousIndex = previous;
+                return index;
+            }
+
+            previous = index;
+            index = entry.NextInBucket;
+
+            if (++collisions > (uint)entries.Length)
+                Throw.ConcurrentOperationsNotSupported();
+        }
+
+        previousIndex = -1;
         return -1;
     }
 
@@ -440,6 +515,26 @@ partial class GroupedSet<TKey, TItem>
     }
 
     /// <summary>
+    /// Removes the item at the specified index, whose entry follows the one at the previous index in its bucket's chain or is the first of the chain if
+    /// that index is negative, and its group if it was the group's last item. Both indexes come from <see cref="FindItemForRemoval"/>.
+    /// </summary>
+    private void RemoveItemAt(int version, int itemIndex, int previousIndex)
+    {
+        // The version is checked before either index is used: the previous index is only good if nothing has changed since the lookup.
+        ThrowIfChangedSince(version);
+
+        _version++;
+
+        UnlinkFromGroup(itemIndex);
+        FreeItemEntry(itemIndex, previousIndex);
+
+        if (_itemCount == 0)
+            ResetEmpty();
+
+        DebugCheck();
+    }
+
+    /// <summary>
     /// Removes the group at the specified index with all its items.
     /// </summary>
     private void RemoveGroupAt(int version, int groupIndex)
@@ -617,8 +712,8 @@ partial class GroupedSet<TKey, TItem>
     }
 
     /// <summary>
-    /// Takes an item entry out of its bucket and puts it on the free list. The item must have been taken out of its group's list already, or the group must
-    /// be on its way out too.
+    /// Takes an item entry out of its bucket's chain, walking the chain from its head to the index that refers to the entry, and puts it on the free list. The
+    /// item must have been taken out of its group's list already, or the group must be on its way out too.
     /// </summary>
     private void FreeItemEntry(int itemIndex)
     {
@@ -630,6 +725,34 @@ partial class GroupedSet<TKey, TItem>
             index = ref entries[index].NextInBucket;
 
         index = entry.NextInBucket;
+
+#if !NETSTANDARD2_0
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<TItem>())
+#endif
+        {
+            entry.Item = default!;
+        }
+
+        entry.Group = -1;
+        entry.NextInBucket = _itemFreeList;
+        _itemFreeList = itemIndex;
+
+        _itemCount--;
+    }
+
+    /// <summary>
+    /// Takes an item entry out of its bucket and puts it on the free list, as <see cref="FreeItemEntry(int)"/> does, where the entry before it in its
+    /// bucket's chain is known: it is at the previous index, or the entry is the first of the chain if that index is negative.
+    /// </summary>
+    private void FreeItemEntry(int itemIndex, int previousIndex)
+    {
+        var entries = _itemEntries;
+        ref var entry = ref entries[itemIndex];
+
+        if (previousIndex >= 0)
+            entries[previousIndex].NextInBucket = entry.NextInBucket;
+        else
+            _itemBuckets[HashHelpers.GetBucket(entry.HashCode, _itemShift)] = entry.NextInBucket;
 
 #if !NETSTANDARD2_0
         if (RuntimeHelpers.IsReferenceOrContainsReferences<TItem>())

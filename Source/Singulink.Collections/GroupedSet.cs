@@ -352,12 +352,12 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
     public bool Remove(TKey key, TItem item)
     {
         int version = _version;
-        int itemIndex = FindItem(item, out _);
+        int itemIndex = FindItemForRemoval(item, out int previousIndex);
 
         if (itemIndex < 0 || !KeyEquals(GetKeyOfItemAt(version, itemIndex), key))
             return false;
 
-        RemoveItemAt(version, itemIndex);
+        RemoveItemAt(version, itemIndex, previousIndex);
         return true;
     }
 
@@ -392,12 +392,12 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
     public bool RemoveItem(TItem item)
     {
         int version = _version;
-        int itemIndex = FindItem(item, out _);
+        int itemIndex = FindItemForRemoval(item, out int previousIndex);
 
         if (itemIndex < 0)
             return false;
 
-        RemoveItemAt(version, itemIndex);
+        RemoveItemAt(version, itemIndex, previousIndex);
         return true;
     }
 
@@ -414,7 +414,7 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
     public bool RemoveItem(TItem item, [MaybeNullWhen(false)] out TKey key)
     {
         int version = _version;
-        int itemIndex = FindItem(item, out _);
+        int itemIndex = FindItemForRemoval(item, out int previousIndex);
 
         if (itemIndex < 0)
         {
@@ -423,7 +423,7 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
         }
 
         key = GetKeyOfItemAt(version, itemIndex);
-        RemoveItemAt(version, itemIndex);
+        RemoveItemAt(version, itemIndex, previousIndex);
         return true;
     }
 

@@ -12,10 +12,10 @@ public class ReentrantAlternateLookupTests
     private const string ChangedMessage = "The collection was changed while an operation on it was in progress";
 
     // a: [one, two], b: [three].
-    private static GroupedSet<string, string> Create(out HookComparer keyComparer, out HookComparer itemComparer)
+    private static GroupedSet<string, string> Create(out HookComparer keyComparer, out HookComparer itemComparer, bool itemsInOneBucket = false)
     {
         keyComparer = new HookComparer();
-        itemComparer = new HookComparer();
+        itemComparer = new HookComparer { SameHashCodes = itemsInOneBucket };
 
         return new GroupedSet<string, string>(keyComparer, itemComparer).With("a", "one", "two").With("b", "three");
     }
@@ -146,9 +146,29 @@ public class ReentrantAlternateLookupTests
         }
     }
 
+    [TestMethod]
+    public void RemoveThrowsIfTheKeyComparisonAfterItsLookupChangesTheSet()
+    {
+        // The members that compare the key of the item's group after they have looked the item up. The items are all in one bucket chain, three, two, one, and
+        // the comparison takes two, the entry before one in the chain, out of the set.
+        var cases = new (string Name, Action<GroupedSet<string, string>> Change)[] {
+            ("Key lookup Remove", s => s.GetAlternateKeyLookup<ReadOnlySpan<char>>().Remove("a".AsSpan(), "one")),
+            ("Item lookup Remove", s => s.GetAlternateItemLookup<ReadOnlySpan<char>>().Remove("a", "one".AsSpan())),
+        };
+
+        foreach (var (name, change) in cases)
+        {
+            var set = Create(out var keyComparer, out _, itemsInOneBucket: true);
+            keyComparer.OnEquals = () => set.RemoveItem("two");
+
+            ShouldThrowChanged(name, () => change(set));
+            Model(("a", ["one"]), ("b", ["three"])).ShouldMatch(set);
+        }
+    }
+
     /// <summary>
     /// An ordinal comparer of strings that spans can be looked up with, whose next comparison and whose next creation of a string each run an action first,
-    /// once.
+    /// once, and which can give every string the same hash code.
     /// </summary>
     private sealed class HookComparer : IEqualityComparer<string>, IAlternateEqualityComparer<ReadOnlySpan<char>, string>
     {
@@ -157,6 +177,8 @@ public class ReentrantAlternateLookupTests
         public Action? OnCreate { get; set; }
 
         public int CreateCount { get; private set; }
+
+        public bool SameHashCodes { get; init; }
 
         public bool Equals(string? x, string? y)
         {
@@ -172,7 +194,7 @@ public class ReentrantAlternateLookupTests
 
         public int GetHashCode(string obj) => GetHashCode(obj.AsSpan());
 
-        public int GetHashCode(ReadOnlySpan<char> alternate) => string.GetHashCode(alternate);
+        public int GetHashCode(ReadOnlySpan<char> alternate) => SameHashCodes ? 0 : string.GetHashCode(alternate);
 
         public string Create(ReadOnlySpan<char> alternate)
         {
