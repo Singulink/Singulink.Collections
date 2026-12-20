@@ -84,17 +84,18 @@ partial class GroupedSet<TKey, TItem>
         var entries = _groupEntries;
         uint collisions = 0;
 
-        hashCode = comparer.GetHashCode(key);
-        int index = _groupBuckets[HashHelpers.GetBucket(hashCode, _groupShift)] - 1;
+        int hash = comparer.GetHashCode(key);
+        hashCode = hash;
+        int index = _groupBuckets[HashHelpers.GetBucket(hash, _groupShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
 
-            if (entry.HashCode == hashCode && comparer.Equals(key, entry.Key))
+            if (entry.HashCode == hash && comparer.Equals(key, entry.Key))
                 return index;
 
-            index = entry.NextInBucket - 1;
+            index = entry.NextInBucket;
 
             if (++collisions > (uint)entries.Length)
                 Throw.ConcurrentOperationsNotSupported();
@@ -109,22 +110,62 @@ partial class GroupedSet<TKey, TItem>
         var entries = _itemEntries;
         uint collisions = 0;
 
-        hashCode = comparer.GetHashCode(item);
-        int index = _itemBuckets[HashHelpers.GetBucket(hashCode, _itemShift)] - 1;
+        int hash = comparer.GetHashCode(item);
+        hashCode = hash;
+        int index = _itemBuckets[HashHelpers.GetBucket(hash, _itemShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
 
-            if (entry.HashCode == hashCode && comparer.Equals(item, entry.Item))
+            if (entry.HashCode == hash && comparer.Equals(item, entry.Item))
                 return index;
 
-            index = entry.NextInBucket - 1;
+            index = entry.NextInBucket;
 
             if (++collisions > (uint)entries.Length)
                 Throw.ConcurrentOperationsNotSupported();
         }
 
+        return -1;
+    }
+
+    /// <summary>
+    /// Gets the index of the entry of the item that an alternate item matches, or -1 if the set has no such item, and the index of the entry before it in its
+    /// bucket's chain, or -1 if it is the first of the chain, for a removal that does not walk the chain again.
+    /// </summary>
+    /// <remarks>
+    /// The previous index is good for as long as the version is the one that was read before the lookup, since everything that changes a bucket chain changes
+    /// the version.
+    /// </remarks>
+    private int FindItemForRemoval<TAlternateItem>(TAlternateItem item, IAlternateEqualityComparer<TAlternateItem, TItem> comparer, out int previousIndex)
+        where TAlternateItem : notnull, allows ref struct
+    {
+        var entries = _itemEntries;
+        uint collisions = 0;
+
+        int hash = comparer.GetHashCode(item);
+        int previous = -1;
+        int index = _itemBuckets[HashHelpers.GetBucket(hash, _itemShift)];
+
+        while ((uint)index < (uint)entries.Length)
+        {
+            ref var entry = ref entries[index];
+
+            if (entry.HashCode == hash && comparer.Equals(item, entry.Item))
+            {
+                previousIndex = previous;
+                return index;
+            }
+
+            previous = index;
+            index = entry.NextInBucket;
+
+            if (++collisions > (uint)entries.Length)
+                Throw.ConcurrentOperationsNotSupported();
+        }
+
+        previousIndex = -1;
         return -1;
     }
 
@@ -281,12 +322,12 @@ partial class GroupedSet<TKey, TItem>
         {
             var set = _set;
             int version = set._version;
-            int itemIndex = set.FindItem(item, out _);
+            int itemIndex = set.FindItemForRemoval(item, out int previousIndex);
 
             if (itemIndex < 0 || !Comparer.Equals(key, set.GetKeyOfItemAt(version, itemIndex)))
                 return false;
 
-            set.RemoveItemAt(version, itemIndex);
+            set.RemoveItemAt(version, itemIndex, previousIndex);
             return true;
         }
 
@@ -542,12 +583,12 @@ partial class GroupedSet<TKey, TItem>
         {
             var set = _set;
             int version = set._version;
-            int itemIndex = set.FindItem(item, Comparer, out _);
+            int itemIndex = set.FindItemForRemoval(item, Comparer, out int previousIndex);
 
             if (itemIndex < 0 || !set.KeyEquals(set.GetKeyOfItemAt(version, itemIndex), key))
                 return false;
 
-            set.RemoveItemAt(version, itemIndex);
+            set.RemoveItemAt(version, itemIndex, previousIndex);
             return true;
         }
 
@@ -560,12 +601,12 @@ partial class GroupedSet<TKey, TItem>
         {
             var set = _set;
             int version = set._version;
-            int itemIndex = set.FindItem(item, Comparer, out _);
+            int itemIndex = set.FindItemForRemoval(item, Comparer, out int previousIndex);
 
             if (itemIndex < 0)
                 return false;
 
-            set.RemoveItemAt(version, itemIndex);
+            set.RemoveItemAt(version, itemIndex, previousIndex);
             return true;
         }
 
@@ -583,7 +624,7 @@ partial class GroupedSet<TKey, TItem>
         {
             var set = _set;
             int version = set._version;
-            int itemIndex = set.FindItem(item, Comparer, out _);
+            int itemIndex = set.FindItemForRemoval(item, Comparer, out int previousIndex);
 
             if (itemIndex < 0)
             {
@@ -596,9 +637,9 @@ partial class GroupedSet<TKey, TItem>
             set.ThrowIfChangedSince(version);
             ref var entry = ref set._itemEntries[itemIndex];
             actualItem = entry.Item;
-            key = set._groupEntries[entry.Group - 1].Key;
+            key = set._groupEntries[entry.Group].Key;
 
-            set.RemoveItemAt(version, itemIndex);
+            set.RemoveItemAt(version, itemIndex, previousIndex);
             return true;
         }
 

@@ -91,10 +91,12 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
         _groupEntries = [];
         _groupBuckets = HashHelpers.EmptyBuckets;
         _groupShift = HashHelpers.EmptyShift;
+        _groupFreeList = -1;
 
         _itemEntries = [];
         _itemBuckets = HashHelpers.EmptyBuckets;
         _itemShift = HashHelpers.EmptyShift;
+        _itemFreeList = -1;
 
         if (groupCapacity > 0)
             ResizeGroups(groupCapacity);
@@ -350,12 +352,12 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
     public bool Remove(TKey key, TItem item)
     {
         int version = _version;
-        int itemIndex = FindItem(item, out _);
+        int itemIndex = FindItemForRemoval(item, out int previousIndex);
 
         if (itemIndex < 0 || !KeyEquals(GetKeyOfItemAt(version, itemIndex), key))
             return false;
 
-        RemoveItemAt(version, itemIndex);
+        RemoveItemAt(version, itemIndex, previousIndex);
         return true;
     }
 
@@ -390,12 +392,12 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
     public bool RemoveItem(TItem item)
     {
         int version = _version;
-        int itemIndex = FindItem(item, out _);
+        int itemIndex = FindItemForRemoval(item, out int previousIndex);
 
         if (itemIndex < 0)
             return false;
 
-        RemoveItemAt(version, itemIndex);
+        RemoveItemAt(version, itemIndex, previousIndex);
         return true;
     }
 
@@ -412,7 +414,7 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
     public bool RemoveItem(TItem item, [MaybeNullWhen(false)] out TKey key)
     {
         int version = _version;
-        int itemIndex = FindItem(item, out _);
+        int itemIndex = FindItemForRemoval(item, out int previousIndex);
 
         if (itemIndex < 0)
         {
@@ -421,7 +423,7 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
         }
 
         key = GetKeyOfItemAt(version, itemIndex);
-        RemoveItemAt(version, itemIndex);
+        RemoveItemAt(version, itemIndex, previousIndex);
         return true;
     }
 
@@ -604,13 +606,13 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
         CollectionCopy.CheckParams(groupEntry.Count, array, arrayIndex);
 
         var entries = _itemEntries;
-        int link = groupEntry.First;
+        int itemIndex = groupEntry.First;
 
         for (int remaining = groupEntry.Count; remaining > 0; remaining--)
         {
-            ref var entry = ref entries[link - 1];
+            ref var entry = ref entries[itemIndex];
             array[arrayIndex++] = entry.Item;
-            link = entry.Next;
+            itemIndex = entry.Next;
         }
     }
 }

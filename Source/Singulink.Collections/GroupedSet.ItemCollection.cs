@@ -61,7 +61,7 @@ partial class GroupedSet<TKey, TItem>
 
             for (int i = 0; i < set._itemEntryCount; i++)
             {
-                if (entries[i].Group != 0)
+                if (entries[i].Group >= 0)
                     array[arrayIndex++] = entries[i].Item;
             }
         }
@@ -250,7 +250,7 @@ partial class GroupedSet<TKey, TItem>
                 {
                     ref var entry = ref entries[_index++];
 
-                    if (entry.Group != 0)
+                    if (entry.Group >= 0)
                     {
                         _current = entry.Item;
                         return true;

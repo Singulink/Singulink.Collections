@@ -326,7 +326,7 @@ partial class GroupedSet<TKey, TItem>
             private readonly GroupedSet<TKey, TItem>? _set;
             private readonly int _version;
 
-            private int _next; // Link to the entry of the next item.
+            private int _next; // Index of the entry of the next item, or -1.
             private TItem _current;
 
             /// <summary>
@@ -337,7 +337,7 @@ partial class GroupedSet<TKey, TItem>
             {
                 _set = set;
                 _version = set._version;
-                _next = groupIndex >= 0 ? set._groupEntries[groupIndex].First : 0;
+                _next = groupIndex >= 0 ? set._groupEntries[groupIndex].First : -1;
                 _current = default!;
             }
 
@@ -372,13 +372,13 @@ partial class GroupedSet<TKey, TItem>
 
                 Throw.IfEnumerationCollectionChanged(_version, set._version);
 
-                if (_next == 0)
+                if (_next < 0)
                 {
                     _current = default!;
                     return false;
                 }
 
-                ref var entry = ref set._itemEntries[_next - 1];
+                ref var entry = ref set._itemEntries[_next];
                 _current = entry.Item;
                 _next = entry.Next;
                 return true;
