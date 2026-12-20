@@ -13,6 +13,10 @@ partial class GroupedSet<TKey, TItem>
     // what gives the items of a group without a collection per group and takes any single item out in constant time. The group table holds the key of each
     // group with the ends of its list and the number of its items.
     //
+    // A table has twice as many buckets as its capacity, rounded up to a power of two and at least 4, so that a bucket holds at most half an entry on average
+    // and the chains that lookups walk stay short. The largest bucket array has 2^30 buckets, so a table of more than 2^29 entries has fewer than twice as
+    // many. The bucket count changes only when the entry array is resized, and a table with no capacity shares one array of two empty buckets.
+    //
     // Every reference to an entry that is stored in a bucket or in an entry is the index of the entry itself, with -1 where there is none, so that following
     // one takes no arithmetic. Since zero is the index of an entry, a zeroed bucket array would put entry 0 in every bucket, so bucket arrays are filled with
     // -1 when they are created and when they are cleared. Entry arrays are not, since entries past the entry counts are never read before they are written.
@@ -986,8 +990,8 @@ partial class GroupedSet<TKey, TItem>
         Check(
             _groupShift == HashHelpers.GetShift(_groupBuckets.Length) && _itemShift == HashHelpers.GetShift(_itemBuckets.Length),
             "shifts do not match bucket counts");
-        Check(_groupBuckets.Length >= _groupEntries.Length || _groupBuckets.Length == 1 << 30, "too few group buckets");
-        Check(_itemBuckets.Length >= _itemEntries.Length || _itemBuckets.Length == 1 << 30, "too few item buckets");
+        Check(HasBucketsForCapacity(_groupBuckets, _groupShift, _groupEntries.Length), "group buckets do not match the group capacity");
+        Check(HasBucketsForCapacity(_itemBuckets, _itemShift, _itemEntries.Length), "item buckets do not match the item capacity");
         Check((_groupCount == 0) == (_itemCount == 0), "groups without items or items without groups");
 
         if (_itemCount == 0)
@@ -1068,6 +1072,14 @@ partial class GroupedSet<TKey, TItem>
 
         Check(freeItems == _itemEntryCount - _itemCount, "item free list does not hold every free entry");
     }
+
+    /// <summary>
+    /// Determines whether a table has the buckets for its capacity: with no capacity the shared empty buckets and their shift, and otherwise as many buckets
+    /// as <see cref="HashHelpers.GetBucketCount(int)"/> gives for the capacity.
+    /// </summary>
+    private static bool HasBucketsForCapacity(int[] buckets, int shift, int capacity) => capacity == 0
+        ? ReferenceEquals(buckets, HashHelpers.EmptyBuckets) && shift == HashHelpers.EmptyShift
+        : buckets.Length == HashHelpers.GetBucketCount(capacity);
 
     private bool IsInBucket(int first, int index, bool isGroup)
     {

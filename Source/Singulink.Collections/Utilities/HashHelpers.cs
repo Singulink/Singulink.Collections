@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace Singulink.Collections.Utilities;
@@ -61,17 +62,26 @@ internal static class HashHelpers
     }
 
     /// <summary>
-    /// Gets the number of buckets for a table that holds the specified number of entries: the smallest power of two that is at least the capacity, so that a
-    /// bucket holds one entry on average when the table is full.
+    /// Gets the number of buckets for a table with the specified capacity: the smallest power of two that is at least twice the capacity and at least 4, and
+    /// at most 2^30, the largest power of two that an array's length can be.
     /// </summary>
+    /// <remarks>
+    /// A bucket then holds no more than half an entry on average when the table is full. From a capacity of 2^29 + 1 on, the maximum is less than twice the
+    /// capacity. Twice the largest capacity fits in a <see cref="uint"/>, and the count is clamped before it is rounded up, because RoundUpToPowerOf2 gives 0
+    /// for a value above 2^31 and the maximum is a power of two, which rounding leaves as it is.
+    /// </remarks>
     public static int GetBucketCount(int capacity)
     {
+#if NET
+        return (int)BitOperations.RoundUpToPowerOf2(uint.Clamp((uint)capacity * 2, MinBucketCount, MaxBucketCount));
+#else
         int bucketCount = MinBucketCount;
 
-        while (bucketCount < capacity && bucketCount < MaxBucketCount)
+        while ((bucketCount >> 1) < capacity && bucketCount < MaxBucketCount)
             bucketCount <<= 1;
 
         return bucketCount;
+#endif
     }
 
     /// <summary>
@@ -80,6 +90,9 @@ internal static class HashHelpers
     /// </summary>
     public static int GetShift(int bucketCount)
     {
+#if NET
+        return 64 - BitOperations.Log2((uint)bucketCount);
+#else
         int shift = 64;
 
         while (bucketCount > 1)
@@ -89,6 +102,7 @@ internal static class HashHelpers
         }
 
         return shift;
+#endif
     }
 
     /// <summary>
