@@ -102,6 +102,10 @@ partial class GroupedSet<TKey, TItem>
     /// <summary>
     /// Gets the index of the entry of the group with the specified key, or -1 if the set has no such group.
     /// </summary>
+    /// <remarks>
+    /// The loops compute the hash code into a local and write the out parameter once: the out parameter is a reference that can be kept in memory, so the
+    /// bucket calculation and every comparison of hash codes might otherwise read it from there.
+    /// </remarks>
     private int FindGroup(TKey key, out int hashCode)
     {
         var entries = _groupEntries;
@@ -111,14 +115,15 @@ partial class GroupedSet<TKey, TItem>
 #if NET
         if (typeof(TKey).IsValueType && comparer is null)
         {
-            hashCode = key.GetHashCode();
-            int i = _groupBuckets[HashHelpers.GetBucket(hashCode, _groupShift)];
+            int h = key.GetHashCode();
+            hashCode = h;
+            int i = _groupBuckets[HashHelpers.GetBucket(h, _groupShift)];
 
             while ((uint)i < (uint)entries.Length)
             {
                 ref var entry = ref entries[i];
 
-                if (entry.HashCode == hashCode && EqualityComparer<TKey>.Default.Equals(entry.Key, key))
+                if (entry.HashCode == h && EqualityComparer<TKey>.Default.Equals(entry.Key, key))
                     return i;
 
                 i = entry.NextInBucket;
@@ -133,14 +138,15 @@ partial class GroupedSet<TKey, TItem>
 
         Debug.Assert(comparer is not null, "A comparer is only left out for value types.");
 
-        hashCode = comparer!.GetHashCode(key);
-        int index = _groupBuckets[HashHelpers.GetBucket(hashCode, _groupShift)];
+        int hash = comparer!.GetHashCode(key);
+        hashCode = hash;
+        int index = _groupBuckets[HashHelpers.GetBucket(hash, _groupShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
 
-            if (entry.HashCode == hashCode && comparer.Equals(entry.Key, key))
+            if (entry.HashCode == hash && comparer.Equals(entry.Key, key))
                 return index;
 
             index = entry.NextInBucket;
@@ -155,6 +161,9 @@ partial class GroupedSet<TKey, TItem>
     /// <summary>
     /// Gets the index of the entry of an item, or -1 if the item is not in the set.
     /// </summary>
+    /// <remarks>
+    /// The loops keep the hash code in a local, as those of the group lookup do.
+    /// </remarks>
     private int FindItem(TItem item, out int hashCode)
     {
         var entries = _itemEntries;
@@ -164,14 +173,15 @@ partial class GroupedSet<TKey, TItem>
 #if NET
         if (typeof(TItem).IsValueType && comparer is null)
         {
-            hashCode = item.GetHashCode();
-            int i = _itemBuckets[HashHelpers.GetBucket(hashCode, _itemShift)];
+            int h = item.GetHashCode();
+            hashCode = h;
+            int i = _itemBuckets[HashHelpers.GetBucket(h, _itemShift)];
 
             while ((uint)i < (uint)entries.Length)
             {
                 ref var entry = ref entries[i];
 
-                if (entry.HashCode == hashCode && EqualityComparer<TItem>.Default.Equals(entry.Item, item))
+                if (entry.HashCode == h && EqualityComparer<TItem>.Default.Equals(entry.Item, item))
                     return i;
 
                 i = entry.NextInBucket;
@@ -186,14 +196,15 @@ partial class GroupedSet<TKey, TItem>
 
         Debug.Assert(comparer is not null, "A comparer is only left out for value types.");
 
-        hashCode = comparer!.GetHashCode(item);
-        int index = _itemBuckets[HashHelpers.GetBucket(hashCode, _itemShift)];
+        int hash = comparer!.GetHashCode(item);
+        hashCode = hash;
+        int index = _itemBuckets[HashHelpers.GetBucket(hash, _itemShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
 
-            if (entry.HashCode == hashCode && comparer.Equals(entry.Item, item))
+            if (entry.HashCode == hash && comparer.Equals(entry.Item, item))
                 return index;
 
             index = entry.NextInBucket;

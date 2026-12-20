@@ -84,14 +84,15 @@ partial class GroupedSet<TKey, TItem>
         var entries = _groupEntries;
         uint collisions = 0;
 
-        hashCode = comparer.GetHashCode(key);
-        int index = _groupBuckets[HashHelpers.GetBucket(hashCode, _groupShift)];
+        int hash = comparer.GetHashCode(key);
+        hashCode = hash;
+        int index = _groupBuckets[HashHelpers.GetBucket(hash, _groupShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
 
-            if (entry.HashCode == hashCode && comparer.Equals(key, entry.Key))
+            if (entry.HashCode == hash && comparer.Equals(key, entry.Key))
                 return index;
 
             index = entry.NextInBucket;
@@ -109,14 +110,15 @@ partial class GroupedSet<TKey, TItem>
         var entries = _itemEntries;
         uint collisions = 0;
 
-        hashCode = comparer.GetHashCode(item);
-        int index = _itemBuckets[HashHelpers.GetBucket(hashCode, _itemShift)];
+        int hash = comparer.GetHashCode(item);
+        hashCode = hash;
+        int index = _itemBuckets[HashHelpers.GetBucket(hash, _itemShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
 
-            if (entry.HashCode == hashCode && comparer.Equals(item, entry.Item))
+            if (entry.HashCode == hash && comparer.Equals(item, entry.Item))
                 return index;
 
             index = entry.NextInBucket;
