@@ -91,10 +91,12 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
         _groupEntries = [];
         _groupBuckets = HashHelpers.EmptyBuckets;
         _groupShift = HashHelpers.EmptyShift;
+        _groupFreeList = -1;
 
         _itemEntries = [];
         _itemBuckets = HashHelpers.EmptyBuckets;
         _itemShift = HashHelpers.EmptyShift;
+        _itemFreeList = -1;
 
         if (groupCapacity > 0)
             ResizeGroups(groupCapacity);
@@ -604,13 +606,13 @@ public sealed partial class GroupedSet<TKey, TItem> : ISetDictionary<TKey, TItem
         CollectionCopy.CheckParams(groupEntry.Count, array, arrayIndex);
 
         var entries = _itemEntries;
-        int link = groupEntry.First;
+        int itemIndex = groupEntry.First;
 
         for (int remaining = groupEntry.Count; remaining > 0; remaining--)
         {
-            ref var entry = ref entries[link - 1];
+            ref var entry = ref entries[itemIndex];
             array[arrayIndex++] = entry.Item;
-            link = entry.Next;
+            itemIndex = entry.Next;
         }
     }
 }

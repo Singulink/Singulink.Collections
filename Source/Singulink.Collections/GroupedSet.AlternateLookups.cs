@@ -85,7 +85,7 @@ partial class GroupedSet<TKey, TItem>
         uint collisions = 0;
 
         hashCode = comparer.GetHashCode(key);
-        int index = _groupBuckets[HashHelpers.GetBucket(hashCode, _groupShift)] - 1;
+        int index = _groupBuckets[HashHelpers.GetBucket(hashCode, _groupShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
@@ -94,7 +94,7 @@ partial class GroupedSet<TKey, TItem>
             if (entry.HashCode == hashCode && comparer.Equals(key, entry.Key))
                 return index;
 
-            index = entry.NextInBucket - 1;
+            index = entry.NextInBucket;
 
             if (++collisions > (uint)entries.Length)
                 Throw.ConcurrentOperationsNotSupported();
@@ -110,7 +110,7 @@ partial class GroupedSet<TKey, TItem>
         uint collisions = 0;
 
         hashCode = comparer.GetHashCode(item);
-        int index = _itemBuckets[HashHelpers.GetBucket(hashCode, _itemShift)] - 1;
+        int index = _itemBuckets[HashHelpers.GetBucket(hashCode, _itemShift)];
 
         while ((uint)index < (uint)entries.Length)
         {
@@ -119,7 +119,7 @@ partial class GroupedSet<TKey, TItem>
             if (entry.HashCode == hashCode && comparer.Equals(item, entry.Item))
                 return index;
 
-            index = entry.NextInBucket - 1;
+            index = entry.NextInBucket;
 
             if (++collisions > (uint)entries.Length)
                 Throw.ConcurrentOperationsNotSupported();
@@ -596,7 +596,7 @@ partial class GroupedSet<TKey, TItem>
             set.ThrowIfChangedSince(version);
             ref var entry = ref set._itemEntries[itemIndex];
             actualItem = entry.Item;
-            key = set._groupEntries[entry.Group - 1].Key;
+            key = set._groupEntries[entry.Group].Key;
 
             set.RemoveItemAt(version, itemIndex);
             return true;

@@ -141,15 +141,15 @@ partial class GroupedSet<TKey, TItem>
             return;
 
         ThrowIfChangedSince(version);
-        int link = _groupEntries[groupIndex].First;
+        int nextIndex = _groupEntries[groupIndex].First;
 
-        while (link != 0)
+        while (nextIndex >= 0)
         {
-            int itemIndex = link - 1;
+            int itemIndex = nextIndex;
             var item = _itemEntries[itemIndex].Item;
 
-            // The link to the next item is read before this one is removed. The group goes with its last item, which has no next one.
-            link = _itemEntries[itemIndex].Next;
+            // The index of the next item is read before this one is removed. The group goes with its last item, which has no next one.
+            nextIndex = _itemEntries[itemIndex].Next;
 
             if (!itemsToKeep.Contains(item))
             {
@@ -269,7 +269,7 @@ partial class GroupedSet<TKey, TItem>
 
                 if (itemIndex >= 0)
                 {
-                    if (!skipItemsOfOtherGroups && _itemEntries[itemIndex].Group - 1 != groupIndex)
+                    if (!skipItemsOfOtherGroups && _itemEntries[itemIndex].Group != groupIndex)
                         Throw.ItemAlreadyInOtherGroup();
 
                     continue;
@@ -325,7 +325,7 @@ partial class GroupedSet<TKey, TItem>
                 }
                 else
                 {
-                    int oldGroupIndex = _itemEntries[itemIndex].Group - 1;
+                    int oldGroupIndex = _itemEntries[itemIndex].Group;
 
                     if (oldGroupIndex == groupIndex)
                         continue;

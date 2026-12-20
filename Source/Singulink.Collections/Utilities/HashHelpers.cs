@@ -26,10 +26,10 @@ internal static class HashHelpers
     private const int MaxBucketCount = 1 << 30;
 
     /// <summary>
-    /// The bucket array of a table with no capacity. It has two buckets so that it works with <see cref="EmptyShift"/>, and it is shared by every empty
-    /// table, so nothing is ever written to it.
+    /// The bucket array of a table with no capacity. It has two buckets so that it works with <see cref="EmptyShift"/>, both empty (-1), and it is
+    /// shared by every empty table, so nothing is ever written to it.
     /// </summary>
-    public static readonly int[] EmptyBuckets = new int[2];
+    public static readonly int[] EmptyBuckets = [-1, -1];
 
     /// <summary>
     /// Gets the bucket of a hash code in a table with the specified shift.
@@ -41,6 +41,24 @@ internal static class HashHelpers
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetBucket(int hashCode, int shift) => (int)(((uint)hashCode * 2654435769u) >> shift);
+
+    /// <summary>
+    /// Creates a bucket array with the specified number of buckets, all empty.
+    /// </summary>
+    /// <remarks>
+    /// An empty bucket holds -1, since zero is the index of an entry. On .NET the array is requested without zeroing, so that the fill can be the only write
+    /// to it.
+    /// </remarks>
+    public static int[] AllocateBuckets(int bucketCount)
+    {
+#if NET
+        int[] buckets = GC.AllocateUninitializedArray<int>(bucketCount);
+#else
+        int[] buckets = new int[bucketCount];
+#endif
+        buckets.AsSpan().Fill(-1);
+        return buckets;
+    }
 
     /// <summary>
     /// Gets the number of buckets for a table that holds the specified number of entries: the smallest power of two that is at least the capacity, so that a
